@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# If AUTHORIZED_KEYS env var is set, write it to authorized_keys
+# Inject authorized keys from env var
 if [[ -n "${AUTHORIZED_KEYS:-}" ]]; then
   echo "$AUTHORIZED_KEYS" > /home/relay/.ssh/authorized_keys
   chmod 600 /home/relay/.ssh/authorized_keys
@@ -9,4 +9,8 @@ if [[ -n "${AUTHORIZED_KEYS:-}" ]]; then
 fi
 
 echo "[railway-bridge] Starting sshd on port 2222..."
-exec /usr/sbin/sshd -D -e
+/usr/sbin/sshd -D -e &
+
+echo "[railway-bridge] Starting wstunnel on port 8080 -> sshd:2222..."
+echo "[railway-bridge] Clients connect via: wss://vdi.goofio.ai"
+exec wstunnel server --restrict-to 127.0.0.1:2222 ws://0.0.0.0:8080
